@@ -116,8 +116,75 @@
             border-radius: 6px;
             box-shadow: 0 2px 10px rgba(0,0,0,0.2);
             font-size: 11px;
-            line-height: 1.5;
+            line-height: 1.45;
             color: #0f172a;
+            max-width: 245px;
+            max-height: 240px;
+            overflow-y: auto;
+        }
+        .legend-group + .legend-group {
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 1px solid #e2e8f0;
+        }
+        .legend-title {
+            font-weight: 700;
+            color: #1e3a8a;
+            margin-bottom: 3px;
+            font-size: 11px;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin: 2px 0;
+        }
+        .legend-swatch {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            flex-shrink: 0;
+            border-radius: 2px;
+        }
+        .legend-line {
+            display: inline-block;
+            width: 14px;
+            height: 0;
+            flex-shrink: 0;
+        }
+        .legend-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-weight: 700;
+            font-size: 11px;
+            color: #1e3a8a;
+        }
+        .legend-toggle-btn {
+            background: #e2e8f0;
+            color: #0f172a;
+            border: none;
+            border-radius: 4px;
+            padding: 2px 6px;
+            font-size: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            line-height: 1.2;
+        }
+        .legend-toggle-btn:hover {
+            background: #cbd5e1;
+        }
+        .legend-body {
+            margin-top: 6px;
+        }
+        .legend-box.collapsed {
+            padding: 6px 10px;
+            max-height: none;
+            overflow: visible;
+        }
+        .legend-box.collapsed .legend-body {
+            display: none;
         }
         .custom-toponim-marker {
             background: transparent;
