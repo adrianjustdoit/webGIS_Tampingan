@@ -390,7 +390,7 @@
 
     // 8. LOAD LAYER
     function loadLayer(layerName, leafletGroup, styleConfig) {
-        fetch(`get_geojson.php?layer=${encodeURIComponent(layerName)}`)
+        fetch(`data/${encodeURIComponent(layerName)}.geojson`)
             .then(response => response.json())
             .then(data => {
                 leafletGroup.clearLayers();
