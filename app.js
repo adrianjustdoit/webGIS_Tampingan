@@ -394,7 +394,17 @@
             .then(response => response.json())
             .then(data => {
                 leafletGroup.clearLayers();
-                if (!data || !Array.isArray(data.features) || data.features.length === 0) return;
+                if (!data || !Array.isArray(data.features)) data = { type: 'FeatureCollection', features: [] };
+                try {
+                    const customFeatures = JSON.parse(localStorage.getItem(`sitami_custom_${layerName}`) || '[]');
+                    if (Array.isArray(customFeatures) && customFeatures.length > 0) {
+                        data = {
+                            type: 'FeatureCollection',
+                            features: data.features.concat(customFeatures)
+                        };
+                    }
+                } catch (_) {}
+                if (data.features.length === 0) return;
 
                 rawLayerData[layerName] = data;
 
@@ -670,7 +680,7 @@
     if (btnMulaiDigitasi && pilihLayerDigitasiEl && infoDigitasiEl) {
         btnMulaiDigitasi.addEventListener('click', () => {
             if (!window.APP_AUTH || !window.APP_AUTH.loggedIn) {
-                infoDigitasiEl.innerHTML = '<span style="color:#dc2626;">Silakan <a href="login.php">masuk</a> terlebih dahulu untuk mendigitasi.</span>';
+                infoDigitasiEl.innerHTML = '<span style="color:#dc2626;">Silakan <a href="index.html">masuk</a> terlebih dahulu untuk mendigitasi.</span>';
                 return;
             }
 
@@ -705,7 +715,7 @@
     if (btnSimpanDigitasi && pilihLayerDigitasiEl && namaDigitasiEl && jenisHakDigitasiEl && infoDigitasiEl) {
         btnSimpanDigitasi.addEventListener('click', () => {
             if (!window.APP_AUTH || !window.APP_AUTH.loggedIn) {
-                infoDigitasiEl.innerHTML = '<span style="color:#dc2626;">Silakan <a href="login.php">masuk</a> terlebih dahulu.</span>';
+                infoDigitasiEl.innerHTML = '<span style="color:#dc2626;">Silakan <a href="index.html">masuk</a> terlebih dahulu.</span>';
                 return;
             }
 
@@ -734,41 +744,28 @@
                 props.jenis_jalan = jenisInput;
             }
 
-            infoDigitasiEl.innerHTML = 'Menyimpan ke basis data...';
+            infoDigitasiEl.innerHTML = 'Menyimpan unsur ke penyimpanan lokal...';
 
-            fetch('simpan_digitasi.php', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    layer: layerTarget,
+            try {
+                const key = `sitami_custom_${layerTarget}`;
+                const existing = JSON.parse(localStorage.getItem(key) || '[]');
+                const daftar = Array.isArray(existing) ? existing : [];
+                daftar.push({
+                    type: 'Feature',
                     geometry: drafGeoJSON.geometry,
                     properties: props
-                })
-            })
-                .then(async (res) => {
-                    const teks = await res.text();
-                    try {
-                        return JSON.parse(teks);
-                    } catch (_) {
-                        throw new Error(teks || `HTTP ${res.status}`);
-                    }
-                })
-                .then((hasil) => {
-                    if (hasil && hasil.sukses) {
-                        infoDigitasiEl.innerHTML = `<span style="color:#15803d;">${hasil.pesan}</span>`;
-                        namaDigitasiEl.value = '';
-                        jenisHakDigitasiEl.value = '';
-                        resetDigitasi(true);
-                        const cfg = LAYER_GROUP_MAP[layerTarget];
-                        if (cfg) loadLayer(layerTarget, cfg.group, cfg.style);
-                    } else {
-                        infoDigitasiEl.innerHTML = `<span style="color:#dc2626;">${hasil ? hasil.pesan : 'Gagal menyimpan.'}</span>`;
-                    }
-                })
-                .catch((err) => {
-                    const ringkas = String(err && err.message ? err.message : '').replace(/<[^>]+>/g, ' ').trim();
-                    infoDigitasiEl.innerHTML = `<span style="color:#dc2626;">Gagal menyimpan: ${ringkas || 'periksa koneksi atau berkas simpan_digitasi.php.'}</span>`;
                 });
+                localStorage.setItem(key, JSON.stringify(daftar));
+
+                infoDigitasiEl.innerHTML = `<span style="color:#15803d;">Unsur berhasil disimpan ke layer <b>${layerTarget}</b>.</span>`;
+                namaDigitasiEl.value = '';
+                jenisHakDigitasiEl.value = '';
+                resetDigitasi(true);
+                const cfg = LAYER_GROUP_MAP[layerTarget];
+                if (cfg) loadLayer(layerTarget, cfg.group, cfg.style);
+            } catch (err) {
+                infoDigitasiEl.innerHTML = `<span style="color:#dc2626;">Gagal menyimpan: ${err && err.message ? err.message : 'penyimpanan lokal penuh.'}</span>`;
+            }
         });
     }
 
@@ -824,10 +821,75 @@
     const btnUnggahFile = document.getElementById('btnUnggahFile');
     const infoUnggahEl = document.getElementById('infoUnggah');
 
+    function parseKmlFeatures(xmlText) {
+        const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
+        const placemarks = Array.from(doc.getElementsByTagName('Placemark'));
+        const parseCoords = (str) => (str || '').trim().split(/\s+/).map(s => {
+            const parts = s.split(',').map(Number);
+            return parts.length >= 2 && Number.isFinite(parts[0]) && Number.isFinite(parts[1]) ? [parts[0], parts[1]] : null;
+        }).filter(Boolean);
+
+        return placemarks.map(pm => {
+            const nameEl = pm.getElementsByTagName('name')[0];
+            const descEl = pm.getElementsByTagName('description')[0];
+            const props = {};
+            if (nameEl && nameEl.textContent) props.nama = nameEl.textContent.trim();
+            if (descEl && descEl.textContent) props.keterangan = descEl.textContent.trim();
+
+            let geometry = null;
+            const polyEl = pm.getElementsByTagName('Polygon')[0];
+            const lineEl = pm.getElementsByTagName('LineString')[0];
+            const ptEl = pm.getElementsByTagName('Point')[0];
+            if (polyEl) {
+                const cEl = polyEl.getElementsByTagName('coordinates')[0];
+                const ring = cEl ? parseCoords(cEl.textContent) : [];
+                if (ring.length >= 3) geometry = { type: 'Polygon', coordinates: [ring] };
+            } else if (lineEl) {
+                const cEl = lineEl.getElementsByTagName('coordinates')[0];
+                const line = cEl ? parseCoords(cEl.textContent) : [];
+                if (line.length >= 2) geometry = { type: 'LineString', coordinates: line };
+            } else if (ptEl) {
+                const cEl = ptEl.getElementsByTagName('coordinates')[0];
+                const pts = cEl ? parseCoords(cEl.textContent) : [];
+                if (pts.length >= 1) geometry = { type: 'Point', coordinates: pts[0] };
+            }
+            return geometry ? { type: 'Feature', geometry, properties: props } : null;
+        }).filter(Boolean);
+    }
+
+    function parseCsvFeatures(csvText) {
+        const lines = csvText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        if (lines.length < 2) return [];
+        const sep = lines[0].includes(';') && !lines[0].includes(',') ? ';' : ',';
+        const headers = lines[0].split(sep).map(h => h.replace(/^"|"$/g, '').trim());
+        const lower = headers.map(h => h.toLowerCase());
+        const latIdx = lower.findIndex(h => ['lat', 'latitude', 'y'].includes(h));
+        const lonIdx = lower.findIndex(h => ['lon', 'lng', 'longitude', 'x'].includes(h));
+        if (latIdx === -1 || lonIdx === -1) return [];
+
+        const features = [];
+        for (let i = 1; i < lines.length; i++) {
+            const cols = lines[i].split(sep).map(c => c.replace(/^"|"$/g, '').trim());
+            const lat = parseFloat(cols[latIdx]);
+            const lon = parseFloat(cols[lonIdx]);
+            if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+            const props = {};
+            headers.forEach((h, idx) => {
+                if (idx !== latIdx && idx !== lonIdx && cols[idx] !== undefined) props[h] = cols[idx];
+            });
+            features.push({
+                type: 'Feature',
+                geometry: { type: 'Point', coordinates: [lon, lat] },
+                properties: props
+            });
+        }
+        return features;
+    }
+
     if (btnUnggahFile && pilihLayerUnggahEl && inputFileUnggahEl && infoUnggahEl) {
-        btnUnggahFile.addEventListener('click', () => {
+        btnUnggahFile.addEventListener('click', async () => {
             if (!window.APP_AUTH || !window.APP_AUTH.loggedIn) {
-                infoUnggahEl.innerHTML = '<span style="color:#dc2626;">Silakan <a href="login.php">masuk</a> terlebih dahulu untuk mengunggah berkas.</span>';
+                infoUnggahEl.innerHTML = '<span style="color:#dc2626;">Silakan <a href="index.html">masuk</a> terlebih dahulu untuk mengunggah berkas.</span>';
                 return;
             }
 
@@ -836,32 +898,50 @@
                 infoUnggahEl.innerHTML = '<span style="color:#dc2626;">Pilih berkas .geojson, .kml, atau .csv terlebih dahulu.</span>';
                 return;
             }
+            if (berkas.size > 5 * 1024 * 1024) {
+                infoUnggahEl.innerHTML = '<span style="color:#dc2626;">Ukuran berkas melebihi 5 MB.</span>';
+                return;
+            }
 
             const layerTarget = pilihLayerUnggahEl.value;
-            const formData = new FormData();
-            formData.append('layer', layerTarget);
-            formData.append('file_data', berkas);
+            const ext = (berkas.name.split('.').pop() || '').toLowerCase();
+            infoUnggahEl.innerHTML = 'Memproses dan mengimpor data...';
 
-            infoUnggahEl.innerHTML = 'Mengunggah dan mengimpor data...';
-
-            fetch('upload_layer.php', {
-                method: 'POST',
-                body: formData
-            })
-                .then(res => res.json())
-                .then(hasil => {
-                    if (hasil && hasil.sukses) {
-                        infoUnggahEl.innerHTML = `<span style="color:#15803d;">${hasil.pesan}</span>`;
-                        inputFileUnggahEl.value = '';
-                        const cfg = LAYER_GROUP_MAP[layerTarget];
-                        if (cfg) loadLayer(layerTarget, cfg.group, cfg.style);
-                    } else {
-                        infoUnggahEl.innerHTML = `<span style="color:#dc2626;">${hasil ? hasil.pesan : 'Gagal mengunggah berkas.'}</span>`;
+            try {
+                const teks = await berkas.text();
+                let features = [];
+                if (ext === 'geojson' || ext === 'json') {
+                    const parsed = JSON.parse(teks);
+                    if (parsed && parsed.type === 'FeatureCollection' && Array.isArray(parsed.features)) {
+                        features = parsed.features.filter(f => f && f.geometry);
+                    } else if (parsed && parsed.type === 'Feature' && parsed.geometry) {
+                        features = [parsed];
                     }
-                })
-                .catch(() => {
-                    infoUnggahEl.innerHTML = '<span style="color:#dc2626;">Terjadi kesalahan saat mengunggah berkas.</span>';
-                });
+                } else if (ext === 'kml') {
+                    features = parseKmlFeatures(teks);
+                } else if (ext === 'csv') {
+                    features = parseCsvFeatures(teks);
+                } else {
+                    throw new Error('Format berkas tidak didukung.');
+                }
+
+                if (features.length === 0) {
+                    infoUnggahEl.innerHTML = '<span style="color:#dc2626;">Tidak ada fitur geometri valid yang ditemukan dalam berkas.</span>';
+                    return;
+                }
+
+                const key = `sitami_custom_${layerTarget}`;
+                const existing = JSON.parse(localStorage.getItem(key) || '[]');
+                const merged = (Array.isArray(existing) ? existing : []).concat(features);
+                localStorage.setItem(key, JSON.stringify(merged));
+
+                infoUnggahEl.innerHTML = `<span style="color:#15803d;">Berhasil mengimpor <b>${features.length}</b> unsur ke layer <b>${layerTarget}</b>.</span>`;
+                inputFileUnggahEl.value = '';
+                const cfg = LAYER_GROUP_MAP[layerTarget];
+                if (cfg) loadLayer(layerTarget, cfg.group, cfg.style);
+            } catch (err) {
+                infoUnggahEl.innerHTML = `<span style="color:#dc2626;">Gagal mengimpor: ${err && err.message ? err.message : 'berkas tidak valid.'}</span>`;
+            }
         });
     }
 

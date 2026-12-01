@@ -20,6 +20,12 @@
             margin: 0;
             padding: 0;
             font-family: 'Segoe UI', Arial, sans-serif;
+            overflow: hidden;
+        }
+        #map {
+            width: 100vw;
+            height: 100vh;
+            background: #e2e8f0;
         }
         .info-box {
             position: absolute;
@@ -58,8 +64,8 @@
             padding: 10px 12px;
             border-radius: 6px;
             box-shadow: 0 2px 10px rgba(0,0,0,0.2);
-            width: 235px;
-            max-height: calc(100vh - 265px);
+            width: 245px;
+            max-height: calc(100vh - 340px);
             overflow-y: auto;
             font-size: 12px;
             color: #0f172a;
@@ -91,6 +97,12 @@
             background: #ffffff;
             color: #0f172a;
         }
+        .file-hint {
+            font-size: 10px;
+            color: #64748b;
+            margin: -2px 0 6px 0;
+            line-height: 1.35;
+        }
         .tool-panel button {
             flex: 1;
             padding: 5px 8px;
@@ -110,6 +122,9 @@
         }
         .tool-panel button.print-btn {
             background: #0f766e;
+        }
+        .tool-panel button.download-btn {
+            background: #0369a1;
         }
         .search-results {
             margin-top: 6px;
@@ -252,6 +267,7 @@
 
         @media print {
             .tool-panel,
+            .auth-bar,
             .leaflet-control-layers,
             .leaflet-control-zoom,
             .leaflet-popup-pane {
@@ -272,7 +288,7 @@
             <small style="color:#475569;">Desa Tampingan, Kec. Tegalrejo, Kab. Magelang</small>
         </div>
         <div class="auth-bar" id="authBar">
-            <a href="index.html" id="btnLoginLink"><i class="fa-solid fa-right-to-bracket"></i> Login</a>
+            <a href="index.html" id="btnLoginLink"><i class="fa-solid fa-right-to-bracket"></i> Masuk</a>
         </div>
     </div>
 
@@ -302,6 +318,47 @@
         </div>
 
         <div class="tool-section">
+            <h4><i class="fa-solid fa-draw-polygon"></i> Digitasi Unsur</h4>
+            <select id="pilihLayerDigitasi">
+                <option value="bidang_tanah">Bidang Tanah (Poligon)</option>
+                <option value="penggunaan_lahan">Penggunaan Lahan (Poligon)</option>
+                <option value="jaringan_jalan">Jaringan Jalan (Garis)</option>
+                <option value="toponim">Toponimi &amp; Sarana (Titik)</option>
+            </select>
+            <input type="text" id="namaDigitasi" placeholder="Nama / Pemilik / Keterangan">
+            <input type="text" id="jenisHakDigitasi" placeholder="Jenis Hak / Penggunaan (opsional)">
+            <div class="tool-row">
+                <button type="button" id="btnMulaiDigitasi">Gambar</button>
+                <button type="button" id="btnSimpanDigitasi">Simpan</button>
+            </div>
+            <div class="tool-row">
+                <button type="button" class="download-btn" id="btnUnduhDigitasiGeoJSON">Unduh GeoJSON</button>
+                <button type="button" class="download-btn" id="btnUnduhDigitasiKML">Unduh KML</button>
+            </div>
+            <div class="tool-row">
+                <button type="button" class="secondary" id="btnBatalDigitasi">Batal</button>
+            </div>
+            <div id="infoDigitasi" style="margin-top:5px; font-size:11px; color:#334155;"></div>
+        </div>
+
+        <div class="tool-section">
+            <h4><i class="fa-solid fa-file-arrow-up"></i> Unggah File</h4>
+            <select id="pilihLayerUnggah">
+                <option value="bidang_tanah">Bidang Tanah (Persil)</option>
+                <option value="penggunaan_lahan">Penggunaan Lahan (PGT 2019)</option>
+                <option value="jaringan_jalan">Jaringan Jalan</option>
+                <option value="toponim">Toponimi &amp; Sarana</option>
+                <option value="batas_admin">Batas Admin Desa</option>
+            </select>
+            <input type="file" id="inputFileUnggah" accept=".geojson,.json,.kml,.csv">
+            <div class="file-hint">Format didukung: .geojson, .kml, .csv (maks. 5 MB)</div>
+            <div class="tool-row">
+                <button type="button" id="btnUnggahFile">Unggah</button>
+            </div>
+            <div id="infoUnggah" style="margin-top:5px; font-size:11px; color:#334155;"></div>
+        </div>
+
+        <div class="tool-section">
             <h4><i class="fa-solid fa-print"></i> Cetak &amp; Unduh Data</h4>
             <select id="pilihLayerEkspor">
                 <option value="bidang_tanah">Bidang Tanah (Persil)</option>
@@ -323,14 +380,17 @@
 
     <div id="map"></div>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
         (function () {
+            const user = localStorage.getItem('sitami_user') || '';
+            window.APP_AUTH = {
+                loggedIn: Boolean(user),
+                user: user
+            };
             const authBar = document.getElementById('authBar');
-            const user = localStorage.getItem('sitami_user');
             if (authBar && user) {
                 const safeUser = user.replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
-                authBar.innerHTML = `Halo, <b>${safeUser}</b> | <a href="index.html" id="btnLogout">Logout</a>`;
+                authBar.innerHTML = `<div>Pengguna: <b>${safeUser}</b></div><div><a href="dashboard.html"><i class="fa-solid fa-gauge"></i> Dashboard</a> &bull; <a href="index.html" id="btnLogout"><i class="fa-solid fa-right-from-bracket"></i> Keluar</a></div>`;
                 const btnLogout = document.getElementById('btnLogout');
                 if (btnLogout) {
                     btnLogout.addEventListener('click', function () {
@@ -348,6 +408,7 @@
             }
         })();
     </script>
-    <script src="app.js?v=20261201c"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="app.js?v=20261201m"></script>
 </body>
 </html>
