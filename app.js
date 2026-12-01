@@ -56,8 +56,6 @@
     // 3. KAMUS LABEL ATRIBUT
     const KAMUS_KBBI = {
         id: 'Nomor Urut',
-        fid: 'Nomor Identitas Fitur',
-        objectid: 'Nomor Objek',
         nama: 'Nama',
         namobj: 'Nama Unsur',
         toponim: 'Nama Toponimi',
@@ -69,30 +67,18 @@
         luas: 'Luas Bidang',
         luas_m2: 'Luas Bidang',
         luas_ha: 'Luas Bidang (Hektare)',
-        shape_area: 'Luas Geometri',
-        shape_leng: 'Panjang Geometri (m)',
         pemilik: 'Nama Pemilik',
         penggunaan: 'Penggunaan Lahan',
         pl: 'Penggunaan Lahan',
-        kls_pl: 'Kelas Penggunaan Lahan',
         fungsi: 'Fungsi',
         jalan: 'Nama Jalan',
         jenis_jalan: 'Jenis Jalan',
         desa: 'Desa atau Kelurahan',
-        wadmkd: 'Desa atau Kelurahan',
         kecamatan: 'Kecamatan',
-        wadmkc: 'Kecamatan',
         kabupaten: 'Kabupaten atau Kota',
-        wadmkk: 'Kabupaten atau Kota',
-        remark: 'Catatan',
         keterangan: 'Keterangan',
-        ket: 'Keterangan',
-        sumber: 'Sumber Data'
+        ket: 'Keterangan'
     };
-
-    function getLoginUrl() {
-        return window.APP_LOGIN_URL || 'login.php';
-    }
 
     function labelKBBI(kunci) {
         const bersih = String(kunci).toLowerCase().trim();
@@ -420,327 +406,48 @@
                 } catch (_) {}
                 if (data.features.length === 0) return;
 
-    function getSqlJs() {
-        if (sqlJsPromise) return sqlJsPromise;
-        if (typeof window.initSqlJs !== 'function') {
-            return Promise.reject(new Error('Pustaka sql.js tidak tersedia.'));
-        }
-        sqlJsPromise = window.initSqlJs({
-            locateFile: file => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/${file}`
-        });
-        return sqlJsPromise;
-    }
+                rawLayerData[layerName] = data;
 
-    function utm49SToWgs84(easting, northing) {
-        const a = 6378137.0;
-        const f = 1 / 298.257223563;
-        const e2 = 2 * f - f * f;
-        const ep2 = e2 / (1 - e2);
-        const k0 = 0.9996;
-        const lon0 = 111 * Math.PI / 180; // UTM Zone 49 central meridian
-
-        const x = easting - 500000.0;
-        const y = northing - 10000000.0; // Southern hemisphere
-
-        const M = y / k0;
-        const mu = M / (a * (1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * Math.pow(e2, 3) / 256));
-        const e1 = (1 - Math.sqrt(1 - e2)) / (1 + Math.sqrt(1 - e2));
-
-        const J1 = 3 * e1 / 2 - 27 * Math.pow(e1, 3) / 32;
-        const J2 = 21 * e1 * e1 / 16 - 55 * Math.pow(e1, 4) / 32;
-        const J3 = 151 * Math.pow(e1, 3) / 96;
-        const J4 = 1097 * Math.pow(e1, 4) / 512;
-
-        const fp = mu + J1 * Math.sin(2 * mu) + J2 * Math.sin(4 * mu) + J3 * Math.sin(6 * mu) + J4 * Math.sin(8 * mu);
-        const sinFp = Math.sin(fp);
-        const cosFp = Math.cos(fp);
-        const tanFp = Math.tan(fp);
-
-        const C1 = ep2 * cosFp * cosFp;
-        const T1 = tanFp * tanFp;
-        const R1 = a * (1 - e2) / Math.pow(1 - e2 * sinFp * sinFp, 1.5);
-        const N1 = a / Math.sqrt(1 - e2 * sinFp * sinFp);
-        const D = x / (N1 * k0);
-
-        const lat = fp - (N1 * tanFp / R1) * (
-            D * D / 2
-            - (5 + 3 * T1 + 10 * C1 - 4 * C1 * C1 - 9 * ep2) * Math.pow(D, 4) / 24
-            + (61 + 90 * T1 + 298 * C1 + 45 * T1 * T1 - 252 * ep2 - 3 * C1 * C1) * Math.pow(D, 6) / 720
-        );
-
-        const lon = lon0 + (
-            D
-            - (1 + 2 * T1 + C1) * Math.pow(D, 3) / 6
-            + (5 - 2 * C1 + 28 * T1 - 3 * C1 * C1 + 8 * ep2 + 24 * T1 * T1) * Math.pow(D, 5) / 120
-        ) / cosFp;
-
-        return [lon * 180 / Math.PI, lat * 180 / Math.PI];
-    }
-
-    function reprojectCoords(coords) {
-        if (!Array.isArray(coords)) return coords;
-        if (typeof coords[0] === 'number' && typeof coords[1] === 'number') {
-            if (Math.abs(coords[0]) > 180 || Math.abs(coords[1]) > 90) {
-                return utm49SToWgs84(coords[0], coords[1]);
-            }
-            return [coords[0], coords[1]];
-        }
-        return coords.map(reprojectCoords);
-    }
-
-    function normalizeGeoJSONToWgs84(fc) {
-        if (!fc || !Array.isArray(fc.features)) return { type: 'FeatureCollection', features: [] };
-        fc.features = fc.features.map(fitur => {
-            if (!fitur || !fitur.geometry || !fitur.geometry.coordinates) return fitur;
-            return {
-                ...fitur,
-                geometry: {
-                    ...fitur.geometry,
-                    coordinates: reprojectCoords(fitur.geometry.coordinates)
-                }
-            };
-        });
-        return fc;
-    }
-
-    function parseWkb(view, offset) {
-        const le = view.getUint8(offset) === 1;
-        offset += 1;
-        let rawType = view.getUint32(offset, le);
-        offset += 4;
-
-        let hasZ = false;
-        let hasM = false;
-        if (rawType >= 1000 && rawType < 2000) {
-            hasZ = true;
-            rawType -= 1000;
-        } else if (rawType >= 2000 && rawType < 3000) {
-            hasM = true;
-            rawType -= 2000;
-        } else if (rawType >= 3000 && rawType < 4000) {
-            hasZ = true;
-            hasM = true;
-            rawType -= 3000;
-        } else {
-            if (rawType & 0x80000000) hasZ = true;
-            if (rawType & 0x40000000) hasM = true;
-            rawType = rawType & 0xFF;
-        }
-
-        const dims = 2 + (hasZ ? 1 : 0) + (hasM ? 1 : 0);
-
-        function readPoint() {
-            const x = view.getFloat64(offset, le);
-            const y = view.getFloat64(offset + 8, le);
-            offset += dims * 8;
-            return [x, y];
-        }
-
-        function readRing() {
-            const count = view.getUint32(offset, le);
-            offset += 4;
-            const pts = [];
-            for (let i = 0; i < count; i++) pts.push(readPoint());
-            return pts;
-        }
-
-        if (rawType === 1) {
-            return { geometry: { type: 'Point', coordinates: readPoint() }, offset };
-        }
-        if (rawType === 2) {
-            return { geometry: { type: 'LineString', coordinates: readRing() }, offset };
-        }
-        if (rawType === 3) {
-            const ringCount = view.getUint32(offset, le);
-            offset += 4;
-            const rings = [];
-            for (let i = 0; i < ringCount; i++) rings.push(readRing());
-            return { geometry: { type: 'Polygon', coordinates: rings }, offset };
-        }
-        if (rawType === 4 || rawType === 5 || rawType === 6) {
-            const geomCount = view.getUint32(offset, le);
-            offset += 4;
-            const coords = [];
-            for (let i = 0; i < geomCount; i++) {
-                const sub = parseWkb(view, offset);
-                offset = sub.offset;
-                if (sub.geometry) coords.push(sub.geometry.coordinates);
-            }
-            const typeMap = { 4: 'MultiPoint', 5: 'MultiLineString', 6: 'MultiPolygon' };
-            return { geometry: { type: typeMap[rawType], coordinates: coords }, offset };
-        }
-        return { geometry: null, offset };
-    }
-
-    function parseGpkgGeometry(bytes) {
-        if (!bytes || bytes.length < 8) return null;
-        if (bytes[0] !== 0x47 || bytes[1] !== 0x50) return null; // 'GP'
-        const flags = bytes[3];
-        const envIndicator = (flags >> 1) & 0x07;
-        const envBytesMap = { 0: 0, 1: 32, 2: 48, 3: 48, 4: 64 };
-        const headerLen = 8 + (envBytesMap[envIndicator] || 0);
-        if (bytes.length <= headerLen + 5) return null;
-
-        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-        return parseWkb(view, headerLen).geometry;
-    }
-
-    async function loadGeoPackageBuffer(buffer) {
-        const SQL = await getSqlJs();
-        const db = new SQL.Database(new Uint8Array(buffer));
-        try {
-            const meta = db.exec('SELECT table_name, column_name FROM gpkg_geometry_columns LIMIT 1');
-            if (!meta.length || !meta[0].values.length) {
-                return { type: 'FeatureCollection', features: [] };
-            }
-            const tableName = meta[0].values[0][0];
-            const geomCol = meta[0].values[0][1];
-            const res = db.exec(`SELECT * FROM "${tableName.replace(/"/g, '""')}"`);
-            if (!res.length) return { type: 'FeatureCollection', features: [] };
-
-            const cols = res[0].columns;
-            const geomIdx = cols.indexOf(geomCol);
-            const features = [];
-
-            res[0].values.forEach(row => {
-                if (geomIdx < 0 || !row[geomIdx]) return;
-                const geom = parseGpkgGeometry(row[geomIdx]);
-                if (!geom) return;
-                const props = {};
-                cols.forEach((col, i) => {
-                    if (i !== geomIdx) props[col] = row[i];
-                });
-                features.push({ type: 'Feature', properties: props, geometry: geom });
-            });
-
-            return normalizeGeoJSONToWgs84({ type: 'FeatureCollection', features });
-        } finally {
-            db.close();
-        }
-    }
-
-    function loadCustomFeatures(layerName) {
-        try {
-            const raw = localStorage.getItem(STORAGE_PREFIX + layerName);
-            const arr = JSON.parse(raw || '[]');
-            return Array.isArray(arr) ? arr : [];
-        } catch (_) {
-            return [];
-        }
-    }
-
-    function saveCustomFeatures(layerName, newFeatures) {
-        try {
-            const existing = loadCustomFeatures(layerName);
-            const merged = existing.concat(newFeatures);
-            localStorage.setItem(STORAGE_PREFIX + layerName, JSON.stringify(merged));
-            return true;
-        } catch (_) {
-            return false;
-        }
-    }
-
-    function renderLayerData(layerName, leafletGroup, styleConfig, data) {
-        leafletGroup.clearLayers();
-        if (!data || !Array.isArray(data.features) || data.features.length === 0) return;
-
-        rawLayerData[layerName] = data;
-
-        if (layerName === 'toponim') {
-            toponimRawData = data;
-            renderToponimDecluttered();
-            return;
-        }
-
-        if (layerName === 'bidang_tanah') {
-            bidangEntries = [];
-        }
-
-        const geojsonLayer = L.geoJSON(data, {
-            style: typeof styleConfig === 'function' ? styleConfig : function () { return styleConfig; },
-            onEachFeature: function (feature, layer) {
-                if (feature.properties) {
-                    layer.bindPopup(buatPopupKBBI(layerName, feature.properties));
-                    layer.on('click', (e) => {
-                        if (sedangMenggambar()) {
-                            layer.closePopup();
-                            if (e.latlng) {
-                                map.fire('click', { latlng: e.latlng });
-                            }
-                        }
-                    });
+                if (layerName === 'toponim') {
+                    toponimRawData = data;
+                    renderToponimDecluttered();
+                    return;
                 }
 
                 if (layerName === 'bidang_tanah') {
-                    const luasM2 = getLuasBidangM2(feature, layer);
-                    const p = feature.properties || {};
-                    const label = p.no_hak || p.nohak || p.nama || p.pemilik || p.id || `Persil #${bidangEntries.length + 1}`;
-                    bidangEntries.push({ feature, layer, luasM2, label });
+                    bidangEntries = [];
                 }
-            }
-        });
 
-        leafletGroup.addLayer(geojsonLayer);
+                const geojsonLayer = L.geoJSON(data, {
+                    style: typeof styleConfig === 'function' ? styleConfig : function () { return styleConfig; },
+                    onEachFeature: function (feature, layer) {
+                        if (feature.properties) {
+                            layer.bindPopup(buatPopupKBBI(layerName, feature.properties));
+                            layer.on('click', (e) => {
+                                if (sedangMenggambar()) {
+                                    layer.closePopup();
+                                    if (e.latlng) {
+                                        map.fire('click', { latlng: e.latlng });
+                                    }
+                                }
+                            });
+                        }
 
-        if (layerName === 'batas_admin' && !fittedOnce && geojsonLayer.getBounds().isValid()) {
-            map.fitBounds(geojsonLayer.getBounds(), { padding: [20, 20] });
-            fittedOnce = true;
-        }
-    }
-
-    async function fetchStaticLayer(layerName) {
-        try {
-            const geoRes = await fetch(`./data/${encodeURIComponent(layerName)}.geojson`);
-            if (geoRes.ok) {
-                const ct = (geoRes.headers.get('content-type') || '').toLowerCase();
-                if (ct.includes('json') || ct.includes('geo')) {
-                    return await geoRes.json();
-                }
-                const text = await geoRes.text();
-                return JSON.parse(text);
-            }
-        } catch (_) {
-            // Fall through to raw root layer file
-        }
-
-        const res = await fetch(`./${encodeURIComponent(layerName)}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const buf = await res.arrayBuffer();
-        const bytes = new Uint8Array(buf);
-        const header = String.fromCharCode(...bytes.slice(0, 15));
-
-        if (header.startsWith('SQLite format 3')) {
-            return await loadGeoPackageBuffer(buf);
-        }
-
-        const text = new TextDecoder('utf-8').decode(bytes);
-        return normalizeGeoJSONToWgs84(JSON.parse(text));
-    }
-
-    function loadLayer(layerName, leafletGroup, styleConfig) {
-        const custom = loadCustomFeatures(layerName);
-
-        const fetcher = window.APP_STATIC_MODE
-            ? fetchStaticLayer(layerName)
-            : fetch(`get_geojson.php?layer=${encodeURIComponent(layerName)}`)
-                .then(async (response) => {
-                    const ct = (response.headers.get('content-type') || '').toLowerCase();
-                    if (!response.ok || !ct.includes('json')) {
-                        throw new Error('Fallback ke berkas statis');
+                        if (layerName === 'bidang_tanah') {
+                            const luasM2 = getLuasBidangM2(feature, layer);
+                            const p = feature.properties || {};
+                            const label = p.no_hak || p.nohak || p.nama || p.pemilik || p.id || `Persil #${bidangEntries.length + 1}`;
+                            bidangEntries.push({ feature, layer, luasM2, label });
+                        }
                     }
-                    return response.json();
-                })
-                .catch(() => fetchStaticLayer(layerName));
+                });
 
-        fetcher
-            .then(data => {
-                const fc = (data && Array.isArray(data.features))
-                    ? data
-                    : { type: 'FeatureCollection', features: [] };
-                if (custom.length > 0) {
-                    fc.features = fc.features.concat(custom);
+                leafletGroup.addLayer(geojsonLayer);
+
+                if (layerName === 'batas_admin' && !fittedOnce && geojsonLayer.getBounds().isValid()) {
+                    map.fitBounds(geojsonLayer.getBounds(), { padding: [20, 20] });
+                    fittedOnce = true;
                 }
-                renderLayerData(layerName, leafletGroup, styleConfig, fc);
             })
             .catch(err => console.error(`Gagal memuat ${layerName}:`, err));
     }
@@ -1193,11 +900,6 @@
             }
             if (berkas.size > 5 * 1024 * 1024) {
                 infoUnggahEl.innerHTML = '<span style="color:#dc2626;">Ukuran berkas melebihi 5 MB.</span>';
-                return;
-            }
-
-            if (berkas.size > 5 * 1024 * 1024) {
-                infoUnggahEl.innerHTML = '<span style="color:#dc2626;">Ukuran berkas melebihi batas 5 MB.</span>';
                 return;
             }
 
