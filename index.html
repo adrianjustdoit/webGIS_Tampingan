@@ -3,338 +3,341 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sistem Informasi Pertanahan - Desa Tampingan</title>
-
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <title>Masuk - SITAMI (Sistem Informasi Tanah Tampingan)</title>
 
     <style>
-        html, body, #map {
-            width: 100%;
-            height: 100%;
-            margin: 0;
-            padding: 0;
-            font-family: 'Segoe UI', Arial, sans-serif;
-        }
-        .info-box {
-            position: absolute;
-            top: 12px;
-            left: 60px;
-            z-index: 1000;
-            background: rgba(255, 255, 255, 0.96);
-            padding: 8px 14px;
-            border-radius: 6px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
-            border-left: 4px solid #1e3a8a;
-            display: flex;
-            align-items: center;
-            gap: 14px;
-        }
-        .auth-bar {
-            font-size: 11px;
-            border-left: 1px solid #cbd5e1;
-            padding-left: 12px;
-            white-space: nowrap;
-        }
-        .auth-bar a {
-            color: #1e3a8a;
-            font-weight: 600;
-            text-decoration: none;
-        }
-        .auth-bar a:hover {
-            text-decoration: underline;
-        }
-        .tool-panel {
-            position: absolute;
-            top: 78px;
-            left: 12px;
-            z-index: 1000;
-            background: rgba(255, 255, 255, 0.96);
-            padding: 10px 12px;
-            border-radius: 6px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
-            width: 235px;
-            max-height: calc(100vh - 265px);
-            overflow-y: auto;
-            font-size: 12px;
-            color: #0f172a;
-        }
-        .tool-section + .tool-section {
-            margin-top: 10px;
-            padding-top: 9px;
-            border-top: 1px solid #e2e8f0;
-        }
-        .tool-panel h4 {
-            margin: 0 0 7px 0;
-            font-size: 12px;
-            color: #1e3a8a;
-        }
-        .tool-row {
-            display: flex;
-            gap: 6px;
-            margin-top: 4px;
-        }
-        .tool-panel input,
-        .tool-panel select {
-            width: 100%;
+        * {
             box-sizing: border-box;
-            padding: 4px 6px;
-            font-size: 11px;
-            border: 1px solid #cbd5e1;
-            border-radius: 4px;
-            margin-bottom: 5px;
-            background: #ffffff;
-            color: #0f172a;
-        }
-        .tool-panel button {
-            flex: 1;
-            padding: 5px 8px;
-            font-size: 11px;
-            font-weight: 600;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            background: #1e3a8a;
-            color: #ffffff;
-        }
-        .tool-panel button.active-mode {
-            background: #15803d;
-        }
-        .tool-panel button.secondary {
-            background: #64748b;
-        }
-        .tool-panel button.print-btn {
-            background: #0f766e;
-        }
-        .search-results {
-            margin-top: 6px;
-            max-height: 135px;
-            overflow-y: auto;
-            border: 1px solid #e2e8f0;
-            border-radius: 4px;
-            background: #f8fafc;
-            display: none;
-        }
-        .search-item {
-            padding: 5px 7px;
-            border-bottom: 1px solid #e2e8f0;
-            font-size: 11px;
-            cursor: pointer;
-        }
-        .search-item:last-child {
-            border-bottom: none;
-        }
-        .search-item:hover {
-            background: #e0e7ff;
-        }
-        .legend-box {
-            background: rgba(255, 255, 255, 0.96);
-            padding: 8px 12px;
-            border-radius: 6px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
-            font-size: 11px;
-            line-height: 1.45;
-            color: #0f172a;
-            max-width: 245px;
-            max-height: 240px;
-            overflow-y: auto;
-        }
-        .legend-group + .legend-group {
-            margin-top: 6px;
-            padding-top: 6px;
-            border-top: 1px solid #e2e8f0;
-        }
-        .legend-title {
-            font-weight: 700;
-            color: #1e3a8a;
-            margin-bottom: 3px;
-            font-size: 11px;
-        }
-        .legend-item {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            margin: 2px 0;
-        }
-        .legend-swatch {
-            display: inline-block;
-            width: 12px;
-            height: 12px;
-            flex-shrink: 0;
-            border-radius: 2px;
-        }
-        .legend-line {
-            display: inline-block;
-            width: 14px;
-            height: 0;
-            flex-shrink: 0;
-        }
-        .legend-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            font-weight: 700;
-            font-size: 11px;
-            color: #1e3a8a;
-        }
-        .legend-toggle-btn {
-            background: #e2e8f0;
-            color: #0f172a;
-            border: none;
-            border-radius: 4px;
-            padding: 2px 6px;
-            font-size: 10px;
-            font-weight: 700;
-            cursor: pointer;
-            line-height: 1.2;
-        }
-        .legend-toggle-btn:hover {
-            background: #cbd5e1;
-        }
-        .legend-body {
-            margin-top: 6px;
-        }
-        .legend-box.collapsed {
-            padding: 6px 10px;
-            max-height: none;
-            overflow: visible;
-        }
-        .legend-box.collapsed .legend-body {
-            display: none;
-        }
-        .custom-toponim-marker {
-            background: transparent;
-            border: none;
-        }
-        .toponim-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            background: rgba(255, 255, 255, 0.94);
-            padding: 1.5px 6px;
-            border-radius: 8px;
-            border: 1px solid #94a3b8;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.25);
-            white-space: nowrap;
-            max-width: 130px;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            font-size: 9px;
-            font-weight: 600;
-            color: #0f172a;
-            line-height: 1.2;
-        }
-        .toponim-badge i {
-            font-size: 10px;
-            flex-shrink: 0;
-        }
-        .attr-table {
-            border-collapse: collapse;
-            width: 100%;
-            font-size: 11px;
-        }
-        .attr-table td {
-            padding: 3px 6px;
-            border-bottom: 1px solid #e2e8f0;
-            vertical-align: top;
-        }
-        .attr-table td:first-child {
-            font-weight: 600;
-            color: #334155;
-            width: 45%;
         }
 
-        @media print {
-            .tool-panel,
-            .leaflet-control-layers,
-            .leaflet-control-zoom,
-            .leaflet-popup-pane {
-                display: none !important;
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100vh;
+            font-family: 'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif;
+            overflow-x: hidden;
+        }
+
+        .login-stage {
+            position: relative;
+            width: 100%;
+            min-height: 100vh;
+            background: url('latar%20belakang%20sawahkebun%20sayur%20%26%20perbukitan.png') center center / cover no-repeat #2b3a27;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 76px 40px 32px;
+        }
+
+        .top-badge-link {
+            position: fixed;
+            top: 14px;
+            left: 16px;
+            z-index: 30;
+            display: inline-block;
+            line-height: 0;
+        }
+
+        .top-badge-img {
+            height: 62px;
+            width: auto;
+            max-width: calc(100vw - 32px);
+            object-fit: contain;
+            display: block;
+        }
+
+        .content-grid {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 1120px;
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            align-items: center;
+            gap: 28px;
+        }
+
+        .map-pane {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .map-pane img {
+            width: 100%;
+            max-width: 540px;
+            height: auto;
+            object-fit: contain;
+            user-select: none;
+            display: block;
+            filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.32));
+        }
+
+        .card-pane {
+            position: relative;
+            width: 100%;
+            max-width: 390px;
+            justify-self: center;
+            border-radius: 28px;
+            overflow: hidden;
+            box-shadow: 0 20px 44px rgba(0, 0, 0, 0.45);
+            line-height: 0;
+        }
+
+        .card-bg-img {
+            width: 100%;
+            height: auto;
+            display: block;
+            user-select: none;
+        }
+
+        .card-overlay {
+            position: absolute;
+            inset: 0;
+            line-height: 1.2;
+        }
+
+        .card-alert {
+            position: absolute;
+            top: 24.5%;
+            left: 9%;
+            right: 9%;
+            background: rgba(127, 29, 29, 0.94);
+            border: 1px solid #fca5a5;
+            color: #fef2f2;
+            font-size: 11.5px;
+            padding: 5px 8px;
+            border-radius: 8px;
+            text-align: center;
+            z-index: 5;
+            display: none;
+        }
+
+        .field-input {
+            position: absolute;
+            left: 8.5%;
+            width: 83%;
+            height: 11.2%;
+            border: none;
+            border-radius: 999px;
+            background: transparent !important;
+            padding: 0 20px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #24060a;
+            outline: none;
+            box-shadow: none !important;
+        }
+
+        .field-input:focus,
+        .field-input:active,
+        .field-input:-webkit-autofill,
+        .field-input:-webkit-autofill:hover,
+        .field-input:-webkit-autofill:focus {
+            background: transparent !important;
+            -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
+            -webkit-text-fill-color: #24060a !important;
+            transition: background-color 9999s ease-out 0s;
+        }
+
+        .input-username {
+            top: 36.8%;
+        }
+
+        .input-password {
+            top: 55.4%;
+        }
+
+        .btn-submit-invisible {
+            position: absolute;
+            left: 8.5%;
+            top: 68.8%;
+            width: 83%;
+            height: 12%;
+            border: none;
+            border-radius: 999px;
+            background: transparent;
+            cursor: pointer;
+            color: transparent;
+            font-size: 0;
+        }
+
+        .btn-submit-invisible:focus-visible {
+            outline: 2px solid #f7e3a1;
+        }
+
+        .guest-hotspot {
+            position: absolute;
+            left: 24%;
+            top: 82.8%;
+            width: 52%;
+            height: 6.5%;
+            display: block;
+            color: transparent;
+            font-size: 0;
+            text-decoration: none;
+        }
+
+        .guest-hotspot:focus-visible {
+            outline: 2px solid #f7e3a1;
+            border-radius: 6px;
+        }
+
+        @media (max-width: 900px) {
+            .login-stage {
+                padding: 86px 20px 32px;
             }
-            html, body, #map {
-                width: 100%;
-                height: 100%;
+            .content-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            .map-pane img {
+                max-width: 340px;
+            }
+            .card-pane {
+                max-width: 360px;
+            }
+            .top-badge-img {
+                height: 52px;
             }
         }
     </style>
 </head>
 <body>
+    <div class="login-stage">
+        <a href="index.html" class="top-badge-link" title="SITAMI - Sistem Informasi Tanah Tampingan">
+            <img id="badgeImg" src="badge%20logo%20SITAMI%20di%20pojok%20kiri%20atas.png" alt="SITAMI - Sistem Informasi Tanah Tampingan" class="top-badge-img">
+        </a>
 
-    <div class="info-box">
-        <div>
-            <h3 style="margin:0; font-size:15px;">Web GIS Pertanahan</h3>
-            <small style="color:#475569;">Desa Tampingan, Kec. Tegalrejo, Kab. Magelang</small>
-        </div>
-        <div class="auth-bar" id="authBar">
-            <a href="login.html"><i class="fa-solid fa-right-to-bracket"></i> Login</a>
-        </div>
+        <main class="content-grid">
+            <section class="map-pane" aria-label="Peta Wilayah Tampingan">
+                <img id="petaImg" src="ilustrasi%20peta%20Tampingan%20di%20sisi%20kiri.png" alt="Peta Desa Tampingan">
+            </section>
+
+            <section class="card-pane" aria-label="Formulir Login">
+                <img id="kartuImg" src="kartu%20form%20login%20berwarna%20merah%20marun%20di%20sisi%20kanan.png" alt="Kartu Login SITAMI" class="card-bg-img">
+
+                <form id="loginForm" autocomplete="on" class="card-overlay">
+                    <div id="loginAlert" class="card-alert"></div>
+
+                    <label for="username" style="display:none;">Username/Email</label>
+                    <input
+                        type="text"
+                        id="username"
+                        name="username"
+                        class="field-input input-username"
+                        aria-label="Username/Email"
+                        required
+                    >
+
+                    <label for="password" style="display:none;">Password</label>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        class="field-input input-password"
+                        aria-label="Password"
+                        required
+                    >
+
+                    <button type="submit" class="btn-submit-invisible" aria-label="Login">Login</button>
+                    <a href="peta.html" id="guestLink" class="guest-hotspot" aria-label="Sign in as a guest">Sign in as a guest</a>
+                </form>
+            </section>
+        </main>
     </div>
 
-    <div class="tool-panel">
-        <div class="tool-section">
-            <h4><i class="fa-solid fa-ruler-combined"></i> Garis Ukur</h4>
-            <div class="tool-row">
-                <button type="button" id="btnUkurJarak">Ukur Jarak</button>
-                <button type="button" id="btnUkurLuas">Ukur Luas</button>
-            </div>
-            <div class="tool-row">
-                <button type="button" class="secondary" id="btnHapusUkur">Hapus Garis</button>
-            </div>
-            <div id="hasilUkur" style="margin-top:6px; font-size:11px; color:#0f172a;"></div>
-        </div>
-
-        <div class="tool-section">
-            <h4><i class="fa-solid fa-magnifying-glass"></i> Cari Luas Lahan (m²)</h4>
-            <input type="number" id="luasMin" placeholder="Luas minimum (m²), mis. 100" min="0" step="any">
-            <input type="number" id="luasMax" placeholder="Luas maksimum (m²), mis. 1000" min="0" step="any">
-            <div class="tool-row">
-                <button type="button" id="btnCariLuas">Cari</button>
-                <button type="button" class="secondary" id="btnResetLuas">Reset</button>
-            </div>
-            <div id="infoCariLuas" style="margin-top:6px; font-size:11px; color:#334155;"></div>
-            <div id="hasilCariLuas" class="search-results"></div>
-        </div>
-
-        <div class="tool-section">
-            <h4><i class="fa-solid fa-print"></i> Cetak &amp; Unduh Data</h4>
-            <select id="pilihLayerEkspor">
-                <option value="bidang_tanah">Bidang Tanah (Persil)</option>
-                <option value="penggunaan_lahan">Penggunaan Lahan (PGT 2019)</option>
-                <option value="jaringan_jalan">Jaringan Jalan</option>
-                <option value="batas_admin">Batas Admin Desa</option>
-                <option value="toponim">Toponimi &amp; Sarana</option>
-            </select>
-            <div class="tool-row">
-                <button type="button" id="btnUnduhGeoJSON">GeoJSON</button>
-                <button type="button" class="secondary" id="btnUnduhCSV">CSV</button>
-            </div>
-            <div class="tool-row">
-                <button type="button" class="print-btn" id="btnCetakPeta"><i class="fa-solid fa-file-pdf"></i> Cetak Peta</button>
-            </div>
-            <div id="infoEkspor" style="margin-top:5px; font-size:11px; color:#334155;"></div>
-        </div>
-    </div>
-
-    <div id="map"></div>
-
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
         (function () {
-            const authBar = document.getElementById('authBar');
-            const user = localStorage.getItem('sitami_user');
-            if (authBar && user) {
-                const safeUser = user.replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
-                authBar.innerHTML = `Halo, <b>${safeUser}</b> | <a href="login.html" id="btnLogout">Logout</a>`;
-                const btnLogout = document.getElementById('btnLogout');
-                if (btnLogout) {
-                    btnLogout.addEventListener('click', function () {
-                        localStorage.removeItem('sitami_user');
-                    });
+            const akunValid = {
+                'admin': 'admin123',
+                'admin@sitami.id': 'admin123',
+                'operator': 'tampingan123'
+            };
+
+            if (localStorage.getItem('sitami_user')) {
+                window.location.replace('peta.html');
+                return;
+            }
+
+            const form = document.getElementById('loginForm');
+            const alertEl = document.getElementById('loginAlert');
+            const guestLink = document.getElementById('guestLink');
+
+            if (form) {
+                form.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    const u = (document.getElementById('username').value || '').trim();
+                    const p = document.getElementById('password').value || '';
+
+                    if (!u || !p) {
+                        alertEl.textContent = 'Username/Email dan Password wajib diisi.';
+                        alertEl.style.display = 'block';
+                        return;
+                    }
+
+                    const expected = akunValid[u.toLowerCase()];
+                    if (expected && expected === p) {
+                        sessionStorage.removeItem('sitami_guest');
+                        localStorage.setItem('sitami_user', u);
+                        window.location.href = 'peta.html';
+                    } else {
+                        alertEl.textContent = 'Username/Email atau Password tidak sesuai.';
+                        alertEl.style.display = 'block';
+                    }
+                });
+            }
+
+            if (guestLink) {
+                guestLink.addEventListener('click', function () {
+                    localStorage.removeItem('sitami_user');
+                    sessionStorage.setItem('sitami_guest', '1');
+                });
+            }
+
+            function hapusLatarPutih(imgEl, ambangPutih) {
+                if (!imgEl) return;
+                const batas = typeof ambangPutih === 'number' ? ambangPutih : 235;
+
+                function proses() {
+                    if (imgEl.dataset.bgCleaned === '1') return;
+                    const w = imgEl.naturalWidth;
+                    const h = imgEl.naturalHeight;
+                    if (!w || !h) return;
+
+                    try {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                        ctx.drawImage(imgEl, 0, 0);
+
+                        const imgData = ctx.getImageData(0, 0, w, h);
+                        const data = imgData.data;
+
+                        for (let i = 0; i < data.length; i += 4) {
+                            if (data[i] >= batas && data[i + 1] >= batas && data[i + 2] >= batas) {
+                                data[i + 3] = 0;
+                            }
+                        }
+
+                        ctx.putImageData(imgData, 0, 0);
+                        imgEl.dataset.bgCleaned = '1';
+                        imgEl.src = canvas.toDataURL('image/png');
+                    } catch (_) {}
+                }
+
+                if (imgEl.complete && imgEl.naturalWidth > 0) {
+                    proses();
+                } else {
+                    imgEl.addEventListener('load', proses, { once: true });
                 }
             }
+
+            hapusLatarPutih(document.getElementById('petaImg'), 232);
         })();
     </script>
-    <script src="app.js?v=20261201c"></script>
 </body>
 </html>
