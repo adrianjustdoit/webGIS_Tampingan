@@ -26,6 +26,23 @@
             border-radius: 6px;
             box-shadow: 0 2px 10px rgba(0,0,0,0.2);
             border-left: 4px solid #1e3a8a;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .auth-bar {
+            font-size: 11px;
+            border-left: 1px solid #cbd5e1;
+            padding-left: 12px;
+            white-space: nowrap;
+        }
+        .auth-bar a {
+            color: #1e3a8a;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .auth-bar a:hover {
+            text-decoration: underline;
         }
         .tool-panel {
             position: absolute;
@@ -245,8 +262,13 @@
 <body>
 
     <div class="info-box">
-        <h3 style="margin:0; font-size:15px;">Web GIS Pertanahan</h3>
-        <small style="color:#475569;">Desa Tampingan, Kec. Tegalrejo, Kab. Magelang</small>
+        <div>
+            <h3 style="margin:0; font-size:15px;">Web GIS Pertanahan</h3>
+            <small style="color:#475569;">Desa Tampingan, Kec. Tegalrejo, Kab. Magelang</small>
+        </div>
+        <div class="auth-bar" id="authBar">
+            <a href="login.html"><i class="fa-solid fa-right-to-bracket"></i> Login</a>
+        </div>
     </div>
 
     <div class="tool-panel">
@@ -297,6 +319,22 @@
     <div id="map"></div>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        (function () {
+            const authBar = document.getElementById('authBar');
+            const user = localStorage.getItem('sitami_user');
+            if (authBar && user) {
+                const safeUser = user.replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
+                authBar.innerHTML = `Halo, <b>${safeUser}</b> | <a href="login.html" id="btnLogout">Logout</a>`;
+                const btnLogout = document.getElementById('btnLogout');
+                if (btnLogout) {
+                    btnLogout.addEventListener('click', function () {
+                        localStorage.removeItem('sitami_user');
+                    });
+                }
+            }
+        })();
+    </script>
     <script src="app.js?v=20261201c"></script>
 </body>
 </html>

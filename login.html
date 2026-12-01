@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Masuk - SITAMI (Sistem Informasi Tanah Tampingan)</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100vh;
+            font-family: 'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif;
+            overflow-x: hidden;
+        }
+
+        .login-stage {
+            position: relative;
+            width: 100%;
+            min-height: 100vh;
+            background: url('latar%20belakang%20sawahkebun%20sayur%20%26%20perbukitan.png') center center / cover no-repeat #2b3a27;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 76px 40px 32px;
+        }
+
+        .top-badge-link {
+            position: fixed;
+            top: 14px;
+            left: 16px;
+            z-index: 30;
+            display: inline-block;
+            line-height: 0;
+        }
+
+        .top-badge-img {
+            height: 62px;
+            width: auto;
+            max-width: calc(100vw - 32px);
+            object-fit: contain;
+            display: block;
+        }
+
+        .content-grid {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 1120px;
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            align-items: center;
+            gap: 28px;
+        }
+
+        .map-pane {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .map-pane img {
+            width: 100%;
+            max-width: 540px;
+            height: auto;
+            object-fit: contain;
+            user-select: none;
+            display: block;
+            filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.32));
+        }
+
+        .card-pane {
+            position: relative;
+            width: 100%;
+            max-width: 390px;
+            justify-self: center;
+            border-radius: 28px;
+            overflow: hidden;
+            box-shadow: 0 20px 44px rgba(0, 0, 0, 0.45);
+            line-height: 0;
+        }
+
+        .card-bg-img {
+            width: 100%;
+            height: auto;
+            display: block;
+            user-select: none;
+        }
+
+        .card-overlay {
+            position: absolute;
+            inset: 0;
+            line-height: 1.2;
+        }
+
+        .card-alert {
+            position: absolute;
+            top: 24.5%;
+            left: 9%;
+            right: 9%;
+            background: rgba(127, 29, 29, 0.94);
+            border: 1px solid #fca5a5;
+            color: #fef2f2;
+            font-size: 11.5px;
+            padding: 5px 8px;
+            border-radius: 8px;
+            text-align: center;
+            z-index: 5;
+            display: none;
+        }
+
+        .field-input {
+            position: absolute;
+            left: 8.5%;
+            width: 83%;
+            height: 11.2%;
+            border: none;
+            border-radius: 999px;
+            background: transparent !important;
+            padding: 0 20px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #24060a;
+            outline: none;
+            box-shadow: none !important;
+        }
+
+        .field-input:focus,
+        .field-input:active,
+        .field-input:-webkit-autofill,
+        .field-input:-webkit-autofill:hover,
+        .field-input:-webkit-autofill:focus {
+            background: transparent !important;
+            -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
+            -webkit-text-fill-color: #24060a !important;
+            transition: background-color 9999s ease-out 0s;
+        }
+
+        .input-username {
+            top: 36.8%;
+        }
+
+        .input-password {
+            top: 55.4%;
+        }
+
+        .btn-submit-invisible {
+            position: absolute;
+            left: 8.5%;
+            top: 68.8%;
+            width: 83%;
+            height: 12%;
+            border: none;
+            border-radius: 999px;
+            background: transparent;
+            cursor: pointer;
+            color: transparent;
+            font-size: 0;
+        }
+
+        .btn-submit-invisible:focus-visible {
+            outline: 2px solid #f7e3a1;
+        }
+
+        .guest-hotspot {
+            position: absolute;
+            left: 24%;
+            top: 82.8%;
+            width: 52%;
+            height: 6.5%;
+            display: block;
+            color: transparent;
+            font-size: 0;
+            text-decoration: none;
+        }
+
+        .guest-hotspot:focus-visible {
+            outline: 2px solid #f7e3a1;
+            border-radius: 6px;
+        }
+
+        @media (max-width: 900px) {
+            .login-stage {
+                padding: 86px 20px 32px;
+            }
+            .content-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            .map-pane img {
+                max-width: 340px;
+            }
+            .card-pane {
+                max-width: 360px;
+            }
+            .top-badge-img {
+                height: 52px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-stage">
+        <a href="index.html" class="top-badge-link" title="SITAMI - Sistem Informasi Tanah Tampingan">
+            <img id="badgeImg" src="badge%20logo%20SITAMI%20di%20pojok%20kiri%20atas.png" alt="SITAMI - Sistem Informasi Tanah Tampingan" class="top-badge-img">
+        </a>
+
+        <main class="content-grid">
+            <section class="map-pane" aria-label="Peta Wilayah Tampingan">
+                <img id="petaImg" src="ilustrasi%20peta%20Tampingan%20di%20sisi%20kiri.png" alt="Peta Desa Tampingan">
+            </section>
+
+            <section class="card-pane" aria-label="Formulir Login">
+                <img id="kartuImg" src="kartu%20form%20login%20berwarna%20merah%20marun%20di%20sisi%20kanan.png" alt="Kartu Login SITAMI" class="card-bg-img">
+
+                <form id="loginForm" autocomplete="on" class="card-overlay">
+                    <div id="loginAlert" class="card-alert"></div>
+
+                    <label for="username" style="display:none;">Username/Email</label>
+                    <input
+                        type="text"
+                        id="username"
+                        name="username"
+                        class="field-input input-username"
+                        aria-label="Username/Email"
+                        required
+                    >
+
+                    <label for="password" style="display:none;">Password</label>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        class="field-input input-password"
+                        aria-label="Password"
+                        required
+                    >
+
+                    <button type="submit" class="btn-submit-invisible" aria-label="Login">Login</button>
+                    <a href="index.html" id="guestLink" class="guest-hotspot" aria-label="Sign in as a guest">Sign in as a guest</a>
+                </form>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        (function () {
+            const akunValid = {
+                'admin': 'admin123',
+                'admin@sitami.id': 'admin123',
+                'operator': 'tampingan123'
+            };
+
+            if (localStorage.getItem('sitami_user')) {
+                window.location.replace('index.html');
+                return;
+            }
+
+            const form = document.getElementById('loginForm');
+            const alertEl = document.getElementById('loginAlert');
+            const guestLink = document.getElementById('guestLink');
+
+            if (form) {
+                form.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    const u = (document.getElementById('username').value || '').trim();
+                    const p = document.getElementById('password').value || '';
+
+                    if (!u || !p) {
+                        alertEl.textContent = 'Username/Email dan Password wajib diisi.';
+                        alertEl.style.display = 'block';
+                        return;
+                    }
+
+                    const expected = akunValid[u.toLowerCase()];
+                    if (expected && expected === p) {
+                        localStorage.setItem('sitami_user', u);
+                        window.location.href = 'index.html';
+                    } else {
+                        alertEl.textContent = 'Username/Email atau Password tidak sesuai.';
+                        alertEl.style.display = 'block';
+                    }
+                });
+            }
+
+            if (guestLink) {
+                guestLink.addEventListener('click', function () {
+                    localStorage.removeItem('sitami_user');
+                });
+            }
+
+            function hapusLatarPutih(imgEl, ambangPutih) {
+                if (!imgEl) return;
+                const batas = typeof ambangPutih === 'number' ? ambangPutih : 235;
+
+                function proses() {
+                    if (imgEl.dataset.bgCleaned === '1') return;
+                    const w = imgEl.naturalWidth;
+                    const h = imgEl.naturalHeight;
+                    if (!w || !h) return;
+
+                    try {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                        ctx.drawImage(imgEl, 0, 0);
+
+                        const imgData = ctx.getImageData(0, 0, w, h);
+                        const data = imgData.data;
+
+                        for (let i = 0; i < data.length; i += 4) {
+                            if (data[i] >= batas && data[i + 1] >= batas && data[i + 2] >= batas) {
+                                data[i + 3] = 0;
+                            }
+                        }
+
+                        ctx.putImageData(imgData, 0, 0);
+                        imgEl.dataset.bgCleaned = '1';
+                        imgEl.src = canvas.toDataURL('image/png');
+                    } catch (_) {}
+                }
+
+                if (imgEl.complete && imgEl.naturalWidth > 0) {
+                    proses();
+                } else {
+                    imgEl.addEventListener('load', proses, { once: true });
+                }
+            }
+
+            hapusLatarPutih(document.getElementById('petaImg'), 232);
+        })();
+    </script>
+</body>
+</html>
