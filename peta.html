@@ -55,6 +55,22 @@
         .auth-bar a:hover {
             text-decoration: underline;
         }
+        .auth-bar a.btn-dash {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: #35080f;
+            color: #ffffff;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 10.5px;
+            margin-top: 3px;
+            margin-right: 6px;
+        }
+        .auth-bar a.btn-dash:hover {
+            background: #4f0e18;
+            text-decoration: none;
+        }
         .tool-panel {
             position: absolute;
             top: 78px;
@@ -390,7 +406,7 @@
             const authBar = document.getElementById('authBar');
             if (authBar && user) {
                 const safeUser = user.replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
-                authBar.innerHTML = `<div>Pengguna: <b>${safeUser}</b></div><div><a href="dashboard.html"><i class="fa-solid fa-gauge"></i> Dashboard</a> &bull; <a href="index.html" id="btnLogout"><i class="fa-solid fa-right-from-bracket"></i> Keluar</a></div>`;
+                authBar.innerHTML = `<div>Pengguna: <b>${safeUser}</b></div><div><a href="dashboard.html" class="btn-dash"><i class="fa-solid fa-gauge"></i> Dashboard</a><a href="index.html" id="btnLogout"><i class="fa-solid fa-right-from-bracket"></i> Keluar</a></div>`;
                 const btnLogout = document.getElementById('btnLogout');
                 if (btnLogout) {
                     btnLogout.addEventListener('click', function () {
