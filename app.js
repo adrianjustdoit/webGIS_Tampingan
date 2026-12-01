@@ -309,7 +309,7 @@
             placedPoints.push(pt);
 
             const props = feature.properties || {};
-            const nama = props.nama || props.toponim || props.namobj || props.keterangan || props.ket || 'Sarana';
+            const nama = props.nama || props.Nama || props.toponim || props.Toponim || props.sarana || props.Sarana || props.namobj || props.keterangan || props.ket || 'Sarana';
 
             const marker = L.marker(latlng, {
                 interactive: interaktif,
